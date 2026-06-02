@@ -1,0 +1,33 @@
+[project]
+name = "internet-archive-tools"
+version = "0.1.0"
+description = "Small uv-managed CLI for Internet Archive upload, download, and file deletion workflows."
+readme = "README.md"
+authors = [
+    { name = "Firoz Ahmed", email = "firofame@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "internetarchive>=5.5.0",
+]
+
+[project.scripts]
+ia-archive = "internet_archive_tools.cli:main"
+internet-archive-tools = "internet_archive_tools.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+    "ruff>=0.14.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
