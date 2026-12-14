@@ -29,13 +29,19 @@ uv run ia-archive upload Hayat-us-Sahabah-Malayalam-Audio "../Hayat al-Sahaba" \
   --metadata metadata.example.toml
 ```
 
-By default, upload does not remove remote files. To mirror the local file map and
-delete remote files not present locally, add:
+Metadata precedence: CLI flags > `--metadata` file > built-in defaults
+(`collection=opensource_audio`, `mediatype=audio`, `date=<current year>`).
+`--subject` values are appended to the file's subjects.
+
+By default, upload does not remove remote files and never touches local files.
+To mirror the local file map and delete remote *original* files not present
+locally (Archive.org system files and derivatives are never deleted), add
+`--sync-delete --yes` (requires `IA_ACCESS_KEY`/`IA_SECRET_KEY`):
 
 ```bash
 uv run ia-archive upload Hayat-us-Sahabah-Malayalam-Audio "../Hayat al-Sahaba" \
   --metadata metadata.example.toml \
-  --sync-delete
+  --sync-delete --yes
 ```
 
 ## Download
@@ -55,9 +61,20 @@ uv run ia-archive download Fazail-e-Sadqaat-Malayalam-Audio ./downloads \
   --extension .txt
 ```
 
+`--extension` replaces the defaults (`.md`, `.txt`); matching is
+case-insensitive and the leading dot is optional. Exits non-zero if the item
+does not exist or any file fails to download.
+
 ## Delete
 
-Delete all files under a remote prefix:
+Preview what would be deleted (no credentials needed):
+
+```bash
+uv run ia-archive delete Fazail-e-Sadqaat-Malayalam-Audio --prefix Malayalam_Chapters --dry-run
+```
+
+Delete all files under a remote prefix (an empty prefix is refused, and
+Archive.org system files are always skipped):
 
 ```bash
 uv run ia-archive delete Fazail-e-Sadqaat-Malayalam-Audio \
