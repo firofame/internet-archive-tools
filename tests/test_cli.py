@@ -47,6 +47,17 @@ def test_upload_metadata_file_not_overridden_by_cli_defaults(
     assert metadata["subject"] == ["a", "b"]
 
 
+def test_upload_without_subject_flag_keeps_metadata_subjects(
+    archive: FakeArchive, source_dir: Path, tmp_path: Path
+) -> None:
+    meta = tmp_path / "meta.toml"
+    meta.write_text('[metadata]\nsubject = ["a", "b"]\n', encoding="utf-8")
+
+    assert main(["upload", "item", str(source_dir), "--metadata", str(meta)]) == 0
+
+    assert archive.upload_calls[0]["metadata"]["subject"] == ["a", "b"]
+
+
 def test_upload_cli_flags_override_metadata_file(
     archive: FakeArchive, source_dir: Path, tmp_path: Path
 ) -> None:
@@ -126,6 +137,14 @@ def test_download_default_extensions_case_insensitive(archive: FakeArchive, tmp_
     (call,) = archive.download_calls
     assert call["files"] == ["Malayalam_Chapters/01.md", "Malayalam_Chapters/02.TXT"]
     assert (tmp_path / "out").is_dir()
+
+
+def test_download_reports_item_directory(
+    archive: FakeArchive, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["download", "item", str(tmp_path)]) == 0
+
+    assert f"into {(tmp_path / 'item').resolve()}" in capsys.readouterr().out
 
 
 def test_download_extension_flag_replaces_defaults(archive: FakeArchive, tmp_path: Path) -> None:

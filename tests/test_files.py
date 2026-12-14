@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from internet_archive_tools.files import build_upload_file_map, normalize_prefix, safe_component
 
 
@@ -45,3 +47,12 @@ def test_build_upload_file_map_missing_dir(tmp_path: Path) -> None:
 
     with pytest.raises(FileNotFoundError):
         build_upload_file_map(tmp_path / "missing")
+
+
+def test_build_upload_file_map_rejects_truncation_collisions(tmp_path: Path) -> None:
+    base = "a" * 240
+    (tmp_path / f"{base}1.txt").write_text("one", encoding="utf-8")
+    (tmp_path / f"{base}2.txt").write_text("two", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="collision"):
+        build_upload_file_map(tmp_path)
