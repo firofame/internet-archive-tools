@@ -104,32 +104,17 @@ def test_upload_invalid_metadata_toml(
     assert archive.upload_calls == []
 
 
-def test_sync_delete_requires_yes(archive: FakeArchive, source_dir: Path) -> None:
-    assert main(["upload", "item", str(source_dir), "--sync-delete"]) == 2
-    assert archive.upload_calls == []
-
-
-def test_sync_delete_requires_credentials_before_upload(
-    archive: FakeArchive, source_dir: Path, capsys: pytest.CaptureFixture[str]
+def test_sync_delete_deletes_local_files_after_upload(
+    archive: FakeArchive, source_dir: Path
 ) -> None:
-    assert main(["upload", "item", str(source_dir), "--sync-delete", "--yes"]) == 1
-    assert "IA_ACCESS_KEY" in capsys.readouterr().err
-    assert archive.upload_calls == []
+    assert main(["upload", "item", str(source_dir), "--sync-delete"]) == 0
+    assert archive.upload_calls[0]["delete"] is True
+    assert archive.delete_calls == []
 
 
-def test_sync_delete_removes_only_remote_orphan_originals(
-    archive: FakeArchive, source_dir: Path, credentials: None
-) -> None:
-    assert main(["upload", "item", str(source_dir), "--sync-delete", "--yes"]) == 0
-
+def test_upload_keeps_local_files_by_default(archive: FakeArchive, source_dir: Path) -> None:
+    assert main(["upload", "item", str(source_dir)]) == 0
     assert archive.upload_calls[0]["delete"] is False
-    (call,) = archive.delete_calls
-    assert call["files"] == [
-        "Malayalam_Chapters/02.TXT",
-        "Malayalam_Chapters/cover.jpg",
-        "Other/03.md",
-    ]
-    assert (source_dir / "Malayalam_Chapters" / "01.md").exists()
 
 
 # --- download ---------------------------------------------------------------

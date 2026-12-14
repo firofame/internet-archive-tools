@@ -33,15 +33,13 @@ Metadata precedence: CLI flags > `--metadata` file > built-in defaults
 (`collection=opensource_audio`, `mediatype=audio`, `date=<current year>`).
 `--subject` values are appended to the file's subjects.
 
-By default, upload does not remove remote files and never touches local files.
-To mirror the local file map and delete remote *original* files not present
-locally (Archive.org system files and derivatives are never deleted), add
-`--sync-delete --yes` (requires `IA_ACCESS_KEY`/`IA_SECRET_KEY`):
+By default, upload keeps local files. To delete each local file once it has been
+uploaded, add `--sync-delete`:
 
 ```bash
 uv run ia-archive upload Hayat-us-Sahabah-Malayalam-Audio "../Hayat al-Sahaba" \
   --metadata metadata.example.toml \
-  --sync-delete --yes
+  --sync-delete
 ```
 
 ## Download

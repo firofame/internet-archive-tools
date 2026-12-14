@@ -60,39 +60,19 @@ def _check_responses(responses: Iterable[Any], action: str) -> None:
         raise ArchiveError(f"{action} failed for {len(failures)} file(s): " + "; ".join(failures))
 
 
-def find_remote_orphans(identifier: str, local_names: Iterable[str]) -> list[str]:
-    """Return original remote files that are not in ``local_names`` (excluding system files)."""
-    item = _get_existing_item(identifier)
-    local = set(local_names)
-    return sorted(
-        file.name
-        for file in item.get_files()
-        if getattr(file, "source", "original") == "original"
-        and file.name not in local
-        and not is_system_file(identifier, file.name)
-    )
-
-
 def upload_directory(
     *,
     identifier: str,
     source_dir: Path,
     metadata: dict[str, object],
     sync_delete: bool,
-) -> list[str]:
-    """Upload ``source_dir``; with ``sync_delete`` also delete remote orphans.
-
-    Returns the names of remote files deleted by ``sync_delete``.
-    """
+) -> None:
+    """Upload ``source_dir``; with ``sync_delete`` delete local files once uploaded."""
     from internetarchive import upload
 
     files = build_upload_file_map(source_dir)
     if not files:
         raise ArchiveError(f"no uploadable files found in {source_dir}")
-
-    if sync_delete:
-        # Fail fast before uploading anything if a sync delete can't be completed.
-        _require_credentials("--sync-delete")
 
     access_key, secret_key = _credentials()
     responses = upload(
@@ -102,23 +82,14 @@ def upload_directory(
         access_key=access_key,
         secret_key=secret_key,
         verbose=True,
-        # NOTE: internetarchive's ``delete`` removes the *local* file after upload.
-        # Never pass it; remote sync deletion is handled explicitly below.
-        delete=False,
+        # internetarchive's ``delete`` removes the *local* file after a verified upload.
+        delete=sync_delete,
         retries=3,
         retries_sleep=10,
         checksum=True,
         request_kwargs={"timeout": 600},
     )
     _check_responses(responses, "upload")
-
-    if not sync_delete:
-        return []
-
-    orphans = find_remote_orphans(identifier, files)
-    if orphans:
-        _delete_files(identifier, orphans)
-    return orphans
 
 
 def _normalize_extensions(extensions: Iterable[str]) -> tuple[str, ...]:

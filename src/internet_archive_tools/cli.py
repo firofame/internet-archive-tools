@@ -44,9 +44,8 @@ def build_parser() -> argparse.ArgumentParser:
     upload.add_argument(
         "--sync-delete",
         action="store_true",
-        help="After uploading, delete remote original files not present locally (needs --yes).",
+        help="Delete each local file after it is uploaded.",
     )
-    upload.add_argument("--yes", action="store_true", help="Confirm --sync-delete.")
     upload.set_defaults(func=_upload)
 
     download = subparsers.add_parser("download", help="Download matching files from an item.")
@@ -73,10 +72,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _upload(args: argparse.Namespace) -> int:
-    if args.sync_delete and not args.yes:
-        print("Refusing to --sync-delete without --yes.", file=sys.stderr)
-        return 2
-
     metadata = merge_metadata(
         {**UPLOAD_DEFAULTS, "date": str(dt.date.today().year)},
         load_metadata(args.metadata),
@@ -94,14 +89,12 @@ def _upload(args: argparse.Namespace) -> int:
             "subject": args.subject,
         },
     )
-    deleted = upload_directory(
+    upload_directory(
         identifier=args.identifier,
         source_dir=args.source_dir,
         metadata=metadata,
         sync_delete=args.sync_delete,
     )
-    for name in deleted:
-        print(f"Deleted remote file not present locally: {name}")
     print(f"Upload complete: https://archive.org/details/{args.identifier}")
     return 0
 
