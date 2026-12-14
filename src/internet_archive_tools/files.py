@@ -60,6 +60,6 @@ def build_upload_file_map(
 
 
 def normalize_prefix(prefix: str) -> str:
-    if not prefix:
-        return ""
-    return prefix if prefix.endswith("/") else f"{prefix}/"
+    """Return ``prefix`` as a remote folder prefix ("a/b/"), or "" for the item root."""
+    prefix = prefix.strip().strip("/")
+    return f"{prefix}/" if prefix else ""

@@ -29,3 +29,19 @@ def test_normalize_prefix() -> None:
     assert normalize_prefix("Malayalam_Chapters") == "Malayalam_Chapters/"
     assert normalize_prefix("Malayalam_Chapters/") == "Malayalam_Chapters/"
     assert normalize_prefix("") == ""
+
+
+def test_normalize_prefix_strips_slashes_and_whitespace() -> None:
+    assert normalize_prefix("/a/b/") == "a/b/"
+    assert normalize_prefix(" / ") == ""
+
+
+def test_safe_component_keeps_short_names() -> None:
+    assert safe_component("chapter.md") == "chapter.md"
+
+
+def test_build_upload_file_map_missing_dir(tmp_path: Path) -> None:
+    import pytest
+
+    with pytest.raises(FileNotFoundError):
+        build_upload_file_map(tmp_path / "missing")
