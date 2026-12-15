@@ -54,6 +54,11 @@ def build_upload_file_map(
             continue
 
         remote_name = "/".join(safe_component(part) for part in relative_path.parts)
+        if remote_name in file_map:
+            raise ValueError(
+                f"remote name collision after truncation: {file_map[remote_name]} and {path}"
+                f" both map to {remote_name}"
+            )
         file_map[remote_name] = str(path)
 
     return file_map

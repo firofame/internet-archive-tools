@@ -40,7 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
     upload.add_argument("--description")
     upload.add_argument("--language")
     upload.add_argument("--date", help="Default: the current year.")
-    upload.add_argument("--subject", action="append", default=[])
+    upload.add_argument("--subject", action="append")
     upload.add_argument(
         "--sync-delete",
         action="store_true",
@@ -111,7 +111,8 @@ def _download(args: argparse.Namespace) -> int:
         print("No matching files found.")
         return 1
 
-    print(f"Downloaded {len(files)} file(s) into {args.destination.resolve()}")
+    # internetarchive saves files under <destination>/<identifier>/.
+    print(f"Downloaded {len(files)} file(s) into {(args.destination / args.identifier).resolve()}")
     return 0
 
 
