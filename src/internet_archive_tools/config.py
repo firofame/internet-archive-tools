@@ -27,10 +27,16 @@ def merge_metadata(base: Metadata, overrides: Metadata) -> Metadata:
     for key, value in overrides.items():
         if value is None:
             continue
-        if key == "subject" and value:
-            existing = merged.get("subject", [])
-            if isinstance(existing, str):
+        if key == "subject":
+            # Subjects accumulate and are never wiped: an unset/empty
+            # override (e.g. no --subject flag) keeps the base subjects.
+            if not value:
+                continue
+            existing = merged.get("subject") or []
+            if isinstance(existing, str) or not isinstance(existing, (list, tuple)):
                 existing = [existing]
+            if isinstance(value, str):
+                value = [value]
             merged[key] = [*existing, *value]
         else:
             merged[key] = value

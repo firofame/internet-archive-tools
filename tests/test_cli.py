@@ -261,6 +261,94 @@ def test_unexpected_library_error_is_reported(
     assert "network down" in capsys.readouterr().err
 
 
+def test_upload_metadata_string_subject_and_cli_date(
+    archive: FakeArchive, source_dir: Path, tmp_path: Path
+) -> None:
+    meta = tmp_path / "meta.toml"
+    meta.write_text('[metadata]\nsubject = "solo"\ndate = "1999"\n', encoding="utf-8")
+
+    assert (
+        main(
+            [
+                "upload",
+                "item",
+                str(source_dir),
+                "--metadata",
+                str(meta),
+                "--subject",
+                "extra",
+                "--date",
+                "2001",
+            ]
+        )
+        == 0
+    )
+
+    metadata = archive.upload_calls[0]["metadata"]
+    assert metadata["subject"] == ["solo", "extra"]
+    assert metadata["date"] == "2001"
+
+
+def test_upload_response_without_status_code_is_not_a_failure(
+    archive: FakeArchive, source_dir: Path
+) -> None:
+    from types import SimpleNamespace
+
+    archive.upload_responses = [SimpleNamespace()]  # no status_code attribute
+
+    assert main(["upload", "item", str(source_dir)]) == 0
+
+
+def test_download_duplicate_extensions_are_deduplicated(
+    archive: FakeArchive, tmp_path: Path
+) -> None:
+    assert (
+        main(
+            [
+                "download",
+                "item",
+                str(tmp_path),
+                "--extension",
+                "MD",
+                "--extension",
+                ".md",
+                "--extension",
+                "txt",
+            ]
+        )
+        == 0
+    )
+
+    assert archive.download_calls[0]["files"] == [
+        "Malayalam_Chapters/01.md",
+        "Malayalam_Chapters/02.TXT",
+    ]
+
+
+def test_download_empty_extension_is_an_error(
+    archive: FakeArchive, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["download", "item", str(tmp_path), "--extension", ""]) == 1
+    assert "extension" in capsys.readouterr().err
+    assert archive.download_calls == []
+
+
+def test_delete_dry_run_wins_over_yes(archive: FakeArchive, credentials: None) -> None:
+    assert main(["delete", "item", "--prefix", "Other", "--yes", "--dry-run"]) == 0
+    assert archive.delete_calls == []
+
+
+def test_is_system_file_matching() -> None:
+    from internet_archive_tools.operations import is_system_file
+
+    assert is_system_file("item", "item_meta.xml")
+    assert is_system_file("item", "item_archive.torrent")
+    assert is_system_file("item", "history/anything.md")
+    assert is_system_file("item", "__ia_thumb.jpg")
+    assert not is_system_file("item", "other_meta.xml")
+    assert not is_system_file("item", "Malayalam_Chapters/01.md")
+
+
 def test_keyboard_interrupt_exit_code(
     archive: FakeArchive, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
