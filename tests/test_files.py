@@ -69,6 +69,7 @@ def test_build_upload_file_map_skips_symlinked_directories(tmp_path: Path) -> No
     try:
         (src / "linkdir").symlink_to(outside, target_is_directory=True)
         (src / "linkfile.md").symlink_to(outside / "secret.txt")
+        (src / "broken.md").symlink_to(outside / "missing.txt")
     except OSError:
         pytest.skip("symlinks not available")
 
@@ -78,6 +79,7 @@ def test_build_upload_file_map_skips_symlinked_directories(tmp_path: Path) -> No
     # (so --sync-delete can never remove files outside the source tree).
     assert "ok.md" in result
     assert "linkfile.md" in result
+    assert "broken.md" not in result
     assert not any("secret" in name for name in result)
 
 

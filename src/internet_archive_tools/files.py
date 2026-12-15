@@ -55,6 +55,8 @@ def build_upload_file_map(
         dirnames[:] = sorted(d for d in dirnames if d not in excluded)
         for filename in sorted(filenames):
             path = Path(dirpath) / filename
+            if not path.is_file():
+                continue
             relative_path = path.relative_to(source_dir)
             if excluded.intersection(relative_path.parts):
                 continue
